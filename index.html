@@ -7,14 +7,20 @@
 <meta name="description" content="Poksin varauskalenteri ja yhteiset kulut.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1e5b57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Poksi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🚐%3C/text%3E%3C/svg%3E">
 <style>
   :root {
     --brand: #1e5b57; --brand-2: #2b7a73; --sand: #e7a93b; --bg: #edf1ef; --card: #fff;
     --ink: #1d2729; --muted: #687779; --line: #dde5e2; --ok: #16803c; --ok-bg: #e3f4e8;
     --bad: #c62828; --bad-bg: #fdecea; --fut: #c9d3d1;
-    /* Tila Netlifyn ilmaisversion 'Powered by Netlify' -merkille oikeassa alakulmassa */
-    --badge: 60px;
+    /* Lisätila alalaidan kelluvalle merkille (Netlifyn ilmaisversio). GitHub Pagesissa ei merkkiä → 0 */
+    --badge: 0px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden], .check[hidden] { display: none !important; }
@@ -172,6 +178,11 @@
   .toast.err { background: var(--bad); }
   .nokey { background: #fff; border-radius: 16px; padding: 22px 18px; text-align: center; margin-top: 20px; line-height: 1.5; }
   .nokey b { display: block; font-size: 20px; margin-bottom: 6px; }
+  .liita { display: flex; gap: 8px; margin-top: 14px; }
+  .liita input { flex: 1; min-width: 0; font-size: 16px; padding: 12px; border: 1px solid #cfd9d6; border-radius: 10px; }
+  .install { text-align: center; margin: 26px 0 0; }
+  .install button { border: 0; background: none; color: var(--brand-2); font-size: 15px; font-weight: 600; padding: 10px; }
+  .ohje { padding-left: 22px; line-height: 1.6; font-size: 16px; margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -190,6 +201,7 @@
   <div class="status" id="status" aria-live="polite"></div>
   <section id="vVar"></section>
   <section id="vKul" hidden></section>
+  <p class="install" id="install" hidden><button type="button" id="installBtn">📲 Asenna Poksi puhelimeen</button></p>
 </main>
 
 <div class="pickbar" id="pickbar" hidden><span id="pickText"></span><button type="button" id="pickCancel">Peruuta</button></div>
@@ -431,6 +443,7 @@
     $('tabKul').className = view === 'kul' ? 'on' : '';
     $('vVar').hidden = view !== 'var'; $('vKul').hidden = view !== 'kul';
     $('fab').hidden = noKey || !loaded;
+    $('install').hidden = noKey || !loaded || isStandalone();
     $('fab').textContent = view === 'var' ? '＋ Varaa' : '＋ Lisää kulu';
     $('pickbar').hidden = !pick || view !== 'var';
     if (pick) $('pickText').textContent = 'Alku ' + wd(pick) + ' ' + dm(pick) + ' – napauta loppupäivä';
@@ -438,8 +451,16 @@
     var box = view === 'var' ? $('vVar') : $('vKul');
     box.textContent = '';
     if (noKey) {
+      var inp = h('input', { type: 'url', placeholder: 'Liitä linkki tähän', autocomplete: 'off', 'aria-label': 'Ryhmän linkki' });
+      var avaa = function () {
+        var v = String(inp.value || '').trim();
+        var k = decodeURIComponent(v.indexOf('#') >= 0 ? v.slice(v.indexOf('#') + 1) : v).trim();
+        if (k) useKey(k); else inp.focus();
+      };
+      inp.onkeydown = function (e) { if (e.key === 'Enter') avaa(); };
       box.appendChild(h('div', { class: 'nokey' }, [h('b', { text: '🔒 Linkki on vajaa' }),
-        'Avaa sivu ryhmään jaetusta linkistä. Linkin lopussa on #-merkki ja koodi.']));
+        'Avaa sivu Telegram-ryhmän linkistä tai liitä linkki tähän. Linkin lopussa on #-merkki ja koodi.',
+        h('div', { class: 'liita' }, [inp, btn('btn primary', 'Avaa', avaa)])]));
       return;
     }
     if (!loaded && !D.kulut.length && !D.varaukset.length) {
@@ -973,10 +994,54 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
   window.addEventListener('online', refresh);
   // Koodi voi tulla osoitteeseen myös sivun ollessa auki (linkki avattu samaan välilehteen)
+  function useKey(k) {
+    if (location.hash.slice(1) !== k) history.replaceState(null, '', location.pathname + location.search + '#' + k);
+    if (k === key && !noKey) return;
+    key = k; store('poksi_koodi', key); noKey = false; loaded = false; render(); refresh();
+  }
   window.addEventListener('hashchange', function () {
     var k = decodeURIComponent(location.hash.replace(/^#/, '')).trim();
-    if (k && k !== key) { key = k; store('poksi_koodi', key); noKey = false; loaded = false; render(); refresh(); }
+    if (k && k !== key) useKey(k);
   });
+
+  /* --- Asennus puhelimeen (manifest.webmanifest + sw.js) --- */
+  function isStandalone() {
+    return asennettu || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  }
+  var iOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var asennus = null, asennettu = false;   // Androidin Chromen asennuskehote
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); asennus = e; });
+  window.addEventListener('appinstalled', function () { asennus = null; asennettu = true; $('install').hidden = true; toast('Poksi asennettu ✓'); });
+  function kopioiLinkki() {
+    var l = location.origin + location.pathname + '#' + key;
+    var vara = function () { window.prompt('Kopioi linkki:', l); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(function () { toast('Linkki kopioitu ✓'); }, vara);
+    else vara();
+  }
+  $('installBtn').onclick = function () {
+    if (asennus) { asennus.prompt(); asennus.userChoice.then(function () { asennus = null; }); return; }
+    openSheet(function (s) {
+      s.appendChild(h('h3', { text: '📲 Asenna puhelimeen' }));
+      if (iOS) {
+        s.appendChild(h('ol', { class: 'ohje' }, [
+          h('li', { text: 'Avaa tämä sivu Safarilla.' }),
+          h('li', { text: 'Napauta Jaa-painiketta (neliö, josta nuoli ylös).' }),
+          h('li', { text: 'Valitse "Lisää Koti-valikkoon" ja napauta Lisää.' })]));
+        s.appendChild(h('div', { class: 'note', text: 'iPhonessa kotivalikon Poksi ei näe Safarin tietoja, joten se kysyy ensimmäisellä kerralla linkin. Kopioi linkki ensin, niin voit liittää sen sovellukseen.' }));
+        s.appendChild(btn('btn ghost wide', '📋 Kopioi linkki', kopioiLinkki));
+      } else {
+        s.appendChild(h('ol', { class: 'ohje' }, [
+          h('li', { text: 'Avaa Chromen valikko ⋮ (oikealla ylhäällä).' }),
+          h('li', { text: 'Valitse "Asenna sovellus" tai "Lisää aloitusnäytölle".' }),
+          h('li', { text: 'Vahvista Asenna.' })]));
+        s.appendChild(h('div', { class: 'note', text: 'Poksi aukeaa sen jälkeen omana sovelluksenaan aloitusnäytöltä.' }));
+      }
+      s.appendChild(h('div', { class: 'row' }, [btn('btn ghost', 'Sulje', closeSheet)]));
+    });
+  };
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
 })();
 </script>
 </body>
