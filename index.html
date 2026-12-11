@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poksi</title>
+<meta name="description" content="Poksin varauskalenteri ja yhteiset kulut.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1e5b57">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🚐%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --brand: #1e5b57; --brand-2: #2b7a73; --sand: #e7a93b; --bg: #edf1ef; --card: #fff;
+    --ink: #1d2729; --muted: #687779; --line: #dde5e2; --ok: #16803c; --ok-bg: #e3f4e8;
+    --bad: #c62828; --bad-bg: #fdecea; --fut: #c9d3d1;
+    /* Tila Netlifyn ilmaisversion 'Powered by Netlify' -merkille oikeassa alakulmassa */
+    --badge: 60px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden], .check[hidden] { display: none !important; }
+  body { margin: 0; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; font-size: 17px;
+         color: var(--ink); background: var(--bg); min-height: 100vh; }
+  button { font-family: inherit; cursor: pointer; color: inherit; }
+  input, select { font-family: inherit; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--brand); color: #fff;
+           padding: calc(10px + env(safe-area-inset-top)) 12px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 640px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: .3px; }
+  h1 small { font-weight: 400; opacity: .75; font-size: 15px; margin-left: 6px; }
+  .who { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.35); color: #fff;
+         border-radius: 20px; padding: 8px 14px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 6px; margin: 10px auto 0; max-width: 640px; background: rgba(0,0,0,.18); padding: 4px; border-radius: 14px; }
+  .tabs button { flex: 1; border: 0; background: transparent; color: #fff; padding: 11px 6px; border-radius: 10px; font-size: 16px; font-weight: 600; opacity: .8; }
+  .tabs button.on { background: #fff; color: var(--brand); opacity: 1; }
+
+  main { padding: 12px 12px calc(110px + var(--badge)); max-width: 640px; margin: 0 auto; }
+  .status { text-align: center; color: var(--muted); font-size: 13px; min-height: 18px; margin-bottom: 4px; }
+  .status.warn { color: var(--bad); font-weight: 600; }
+  .card { background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .card h3 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .card h3 small { font-weight: 400; color: var(--muted); font-size: 14px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 18px 4px 8px; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+
+  /* Kalenteri */
+  .calhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .calhead b { font-size: 19px; text-transform: capitalize; }
+  .calhead button { border: 1px solid var(--line); background: #fff; border-radius: 12px; width: 48px; height: 44px; font-size: 24px; line-height: 1; }
+  .todaybtn { border: 0 !important; width: auto !important; font-size: 14px !important; color: var(--brand-2); font-weight: 600; padding: 0 6px; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; touch-action: pan-y; }
+  .wd { text-align: center; font-size: 13px; color: var(--muted); padding: 4px 0; font-weight: 600; }
+  .day { border: 0; background: #f5f8f7; border-radius: 9px; min-height: 48px; padding: 4px 0 2px; font-size: 16px;
+         display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; position: relative; }
+  .day.past { color: #a4b0ae; background: #f9fbfa; }
+  .day.today { box-shadow: inset 0 0 0 2px var(--brand); font-weight: 700; }
+  .day.res { color: #fff; font-weight: 600; }
+  .day.res.past { opacity: .45; }
+  .day .ini { font-size: 11px; font-weight: 700; opacity: .95; }
+  .day.pick { background: var(--sand) !important; color: var(--ink); box-shadow: inset 0 0 0 2px #b97a10; }
+  .blank { min-height: 48px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .hint { font-size: 14px; color: var(--muted); margin-top: 8px; text-align: center; }
+
+  .vrow { width: 100%; text-align: left; border: 0; background: var(--card); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px;
+          display: flex; gap: 12px; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+  .vrow .bar { width: 6px; align-self: stretch; border-radius: 3px; flex: none; }
+  .vrow .t { font-weight: 700; }
+  .vrow .s { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .vrow .s i { font-style: normal; color: var(--ink); }
+  .linkbtn { border: 0; background: none; color: var(--brand-2); font-weight: 600; font-size: 15px; padding: 10px 4px; }
+
+  /* Kulut */
+  .years { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+  .years button { border: 1px solid var(--line); background: #fff; border-radius: 20px; padding: 9px 16px; font-size: 16px; font-weight: 600; }
+  .years button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .big { font-size: 30px; font-weight: 800; margin: 2px 0 4px; }
+  .big.bad { color: var(--bad); } .big.ok { color: var(--ok); font-size: 22px; }
+  .srow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .srow:first-of-type { border-top: 0; }
+  .srow .info { flex: 1; min-width: 0; }
+  .srow .t { font-weight: 600; overflow-wrap: anywhere; }
+  .srow .s { font-size: 13px; color: var(--muted); }
+  .srow .amt { font-weight: 700; white-space: nowrap; }
+  .btn { border: 0; border-radius: 12px; padding: 12px 14px; font-size: 16px; font-weight: 700; white-space: nowrap; min-height: 46px; }
+  .btn.pay { background: var(--ok); color: #fff; }
+  .btn.ghost { background: #eef3f2; color: var(--ink); }
+  .btn.wide { width: 100%; margin-top: 10px; }
+  .btn.primary { background: var(--brand); color: #fff; }
+  .btn.danger { background: var(--bad-bg); color: var(--bad); }
+  .tili { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f3f7f6; border-radius: 12px;
+          padding: 10px 12px; margin-top: 10px; font-size: 15px; }
+  .tili b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; letter-spacing: .3px; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--brand-2); font-weight: 600; padding: 8px 0; font-size: 15px; }
+  .warnbox { background: #fff6e0; border: 1px solid #f0d28c; }
+
+  .matrix { display: grid; grid-template-columns: 54px repeat(12, 1fr); gap: 3px; align-items: center; }
+  .matrix .mh { text-align: center; font-size: 12px; color: var(--muted); }
+  .matrix .nm { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cell { border: 0; height: 30px; border-radius: 6px; font-size: 13px; font-weight: 700; padding: 0; }
+  .cell.paid { background: var(--ok-bg); color: var(--ok); }
+  .cell.open { background: var(--bad); color: #fff; }
+  .cell.fut { background: #eef2f1; color: #9aa7a5; }
+  .cell.part { background: #ffe8b3; color: #9a5b00; } /* etukäteen maksettu, mutta summa nousi */
+  .cell.none { background: transparent; }
+  .mlegend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .mlegend span { display: flex; align-items: center; gap: 5px; }
+  .mlegend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+
+  .prow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .prow:first-of-type { border-top: 0; }
+  .prow .n { flex: 1; font-weight: 600; }
+  .prow .v { text-align: right; font-size: 15px; }
+  .prow .v .s { font-size: 13px; color: var(--muted); }
+  .red, .srow .s.red { color: var(--bad); font-weight: 700; } .green, .srow .s.green { color: var(--ok); font-weight: 700; }
+
+  .krow { width: 100%; text-align: left; border: 0; background: none; display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .krow:first-of-type { border-top: 0; }
+  .krow .ic { font-size: 22px; width: 30px; text-align: center; flex: none; }
+  .krow .info { flex: 1; min-width: 0; }
+  .krow .t { font-weight: 600; }
+  .krow .s { font-size: 13px; color: var(--muted); }
+  .chipdots { display: flex; gap: 3px; margin-top: 4px; }
+  .chipdots span { font-size: 11px; font-weight: 700; border-radius: 5px; padding: 1px 5px; }
+  .chipdots .paid { background: var(--ok-bg); color: var(--ok); }
+  .chipdots .open { background: var(--bad); color: #fff; }
+  .chipdots .fut { background: #eef2f1; color: #8b9896; }
+  .sumtable { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .sumtable td { padding: 6px 0; border-top: 1px solid var(--line); }
+  .sumtable tr:first-child td { border-top: 0; }
+  .sumtable td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+  .sumtable tr.tot td { font-weight: 800; border-top: 2px solid var(--ink); }
+  .empty { text-align: center; color: var(--muted); padding: 24px 8px; }
+
+  .fab { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + var(--badge) + env(safe-area-inset-bottom)); z-index: 6;
+         background: var(--sand); color: var(--ink); border: 0; border-radius: 30px; padding: 16px 30px;
+         font-size: 18px; font-weight: 800; box-shadow: 0 6px 16px rgba(0,0,0,.3); white-space: nowrap; }
+  .pickbar { position: fixed; left: 12px; right: 12px; bottom: calc(80px + var(--badge) + env(safe-area-inset-bottom)); z-index: 7;
+             background: var(--ink); color: #fff; border-radius: 14px; padding: 10px 12px 10px 16px; display: flex; align-items: center;
+             gap: 10px; max-width: 616px; margin: 0 auto; box-shadow: 0 6px 16px rgba(0,0,0,.3); font-size: 15px; }
+  .pickbar span { flex: 1; }
+  .pickbar button { border: 0; background: rgba(255,255,255,.18); color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 600; }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 10; display: none; align-items: flex-end; justify-content: center; }
+  .modal.open { display: flex; }
+  .sheet { background: #fff; width: 100%; max-width: 640px; border-radius: 20px 20px 0 0; max-height: 92vh; overflow-y: auto;
+           padding: 18px 16px calc(16px + var(--badge) + env(safe-area-inset-bottom)); }
+  .sheet h3 { margin: 0 0 4px; font-size: 22px; }
+  .sheet .sub { color: var(--muted); font-size: 15px; margin-bottom: 6px; }
+  .sheet label { display: block; font-size: 14px; color: var(--muted); margin: 14px 0 6px; font-weight: 600; }
+  .sheet input[type=text], .sheet input[type=date] { width: 100%; font-size: 18px; padding: 12px; border: 1px solid #cfd9d6;
+           border-radius: 10px; background: #fff; color: var(--ink); min-height: 50px; }
+  .two { display: flex; gap: 10px; } .two > div { flex: 1; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { padding: 11px 15px; border-radius: 22px; border: 1px solid #cfd9d6; background: #fff; font-size: 16px; display: flex; align-items: center; gap: 7px; }
+  .chips button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .chips.big button { font-size: 19px; padding: 14px 20px; font-weight: 600; }
+  .check { display: flex !important; align-items: center; gap: 10px; color: var(--ink) !important; font-weight: 400 !important; font-size: 16px !important;
+           border: 1px solid #cfd9d6; border-radius: 10px; padding: 12px; }
+  .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--brand); flex: none; }
+  .note { font-size: 15px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #f3f7f6; }
+  .note.err { background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+  .row { display: flex; gap: 10px; margin-top: 18px; }
+  .row .btn { flex: 1; padding: 15px; }
+  .toast { position: fixed; left: 50%; bottom: calc(84px + var(--badge) + env(safe-area-inset-bottom)); transform: translateX(-50%);
+           background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 16px; z-index: 20;
+           display: none; width: max-content; max-width: 90%; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+  .toast.err { background: var(--bad); }
+  .nokey { background: #fff; border-radius: 16px; padding: 22px 18px; text-align: center; margin-top: 20px; line-height: 1.5; }
+  .nokey b { display: block; font-size: 20px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>🚐 Poksi</h1>
+    <button id="whoBtn" type="button" class="who">👤 Kuka olet?</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button type="button" id="tabVar" role="tab">📅 Varaukset</button>
+    <button type="button" id="tabKul" role="tab">💶 Kulut</button>
+  </div>
+</header>
+
+<main>
+  <div class="status" id="status" aria-live="polite"></div>
+  <section id="vVar"></section>
+  <section id="vKul" hidden></section>
+</main>
+
+<div class="pickbar" id="pickbar" hidden><span id="pickText"></span><button type="button" id="pickCancel">Peruuta</button></div>
+<button class="fab" id="fab" type="button">＋ Varaa</button>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* --- Asetukset --- */
+  // Apps Script -rajapinnan käyttöönotto "Poksisivu" (Varausautomaatio-projekti, README)
+  var EXEC_URL = 'https://script.google.com/macros/s/AKfycbzekwpvQxjcZpmvMfWOTKblcz1KddAS4gY6J96mxM9tFVZxhSzFTjf0Ix8ftfRL_3BzMg/exec';
+  // Paikallinen testipalvelin (tools/testipalvelin.py) tarjoaa saman API:n osoitteessa /mock-api
+  var API_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/mock-api' : EXEC_URL;
+  var POLL_MS = 30000, TIMEOUT_MS = 30000;
+  var LAJIT = {
+    laina:    { nimi: 'Laina',     ikoni: '🏦' },
+    vakuutus: { nimi: 'Vakuutus',  ikoni: '🛡️' },
+    hankinta: { nimi: 'Hankinta',  ikoni: '🛒' },
+    muu:      { nimi: 'Muu lasku', ikoni: '🧾' }
+  };
+  var VARIT = ['#2563eb', '#9333ea', '#e07b00', '#db2777', '#0891b2', '#65a30d'];
+  var KK = ['tammikuu', 'helmikuu', 'maaliskuu', 'huhtikuu', 'toukokuu', 'kesäkuu', 'heinäkuu',
+            'elokuu', 'syyskuu', 'lokakuu', 'marraskuu', 'joulukuu'];
+  var VKP = ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'];
+  var EUR = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' });
+
+  /* --- Tallennus selaimeen --- */
+  function $(id) { return document.getElementById(id); }
+  function store(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
+    catch (e) { return null; }
+  }
+  function load(k, fallback) { try { return JSON.parse(store(k)) || fallback; } catch (e) { return fallback; } }
+
+  var key = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim();
+  if (key) store('poksi_koodi', key); else key = store('poksi_koodi') || '';
+  // Koodi pysyy osoitteessa, jotta "Lisää aloitusnäytölle" -kuvake toimii
+  if (key && location.hash.slice(1) !== key) history.replaceState(null, '', location.pathname + location.search + '#' + key);
+
+  /* --- Tila --- */
+  var D = load('poksi_data', null) || { varaukset: [], kulut: [], maksut: [] };
+  var CONFIG = load('poksi_config', { names: [], tili: '', saaja: 'lainatili' });
+  var today = store('poksi_today') || isoDate(new Date());
+  var loaded = false, noKey = false;
+  var view = store('poksi_nakyma') === 'kul' ? 'kul' : 'var';
+  var me = store('poksi_nimi') || '';
+  var calY = +today.slice(0, 4), calM = +today.slice(5, 7) - 1;
+  var year = +today.slice(0, 4);
+  var pick = null, showPast = false, modalRefresh = null;
+
+  /* --- Apurit --- */
+  function h(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k.slice(0, 2) === 'on') e[k] = v;
+      else e.setAttribute(k, v === true ? '' : v);
+    });
+    (kids || []).forEach(function (c) {
+      if (c == null || c === false) return;
+      e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+    return e;
+  }
+  function btn(cls, text, fn) { return h('button', { type: 'button', class: cls, text: text, onclick: fn }); }
+  function p2(n) { return ('0' + n).slice(-2); }
+  function isoDate(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  function parse(s) { var a = s.split('-'); return new Date(+a[0], a[1] - 1, +a[2]); }
+  function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return isoDate(d); }
+  function days(a, b) { return Math.round((parse(b) - parse(a)) / 864e5) + 1; }
+  function wd(s) { return VKP[(parse(s).getDay() + 6) % 7]; }
+  function dm(s) { var d = parse(s); return d.getDate() + '.' + (d.getMonth() + 1) + '.'; }
+  function fiDate(s) { return wd(s) + ' ' + dm(s) + s.slice(0, 4); }
+  function fiRange(a, b) {
+    if (a === b) return fiDate(a);
+    return wd(a) + ' ' + dm(a) + (a.slice(0, 4) !== b.slice(0, 4) ? a.slice(0, 4) : '') + ' – ' + wd(b) + ' ' + dm(b) + b.slice(0, 4);
+  }
+  function eur(c) { return EUR.format(c / 100); }
+  function parseEur(s) {
+    var n = parseFloat(String(s || '').replace(/\s|€/g, '').replace(',', '.'));
+    return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  }
+  function names() { return CONFIG.names || []; }
+  function color(n) { var i = names().indexOf(n); return VARIT[(i < 0 ? 5 : i) % VARIT.length]; }
+  function dot(n) { return h('span', { class: 'dot', style: 'background:' + color(n) }); }
+  function isMe(n) { return !!me && n === me; }
+  function sum(list) { return list.reduce(function (a, s) { return a + s.left; }, 0); }    // maksamatta
+  function sumAll(list) { return list.reduce(function (a, s) { return a + s.c; }, 0); }   // osuudet yhteensä
+  // Genetiivi: kaikki nimet päättyvät vokaaliin (Jannen, Inkan); konsonanttiloppuiselle tarvittaisiin -in
+  function gen(n) { return n + 'n'; }
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+
+  function toast(msg, isErr) {
+    var t = $('toast'); t.textContent = msg; t.className = 'toast' + (isErr ? ' err' : ''); t.style.display = 'block';
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.style.display = 'none'; }, isErr ? 5000 : 2500);
+  }
+  function setStatus(msg, warn) { var s = $('status'); s.textContent = msg || ''; s.className = 'status' + (warn ? ' warn' : ''); }
+  function hhmm() { var d = new Date(); return d.getHours() + '.' + p2(d.getMinutes()); }
+
+  /* --- Alaikkuna --- */
+  function openSheet(build, refreshable) {
+    modalRefresh = refreshable ? build : null;
+    var s = $('sheet'); s.textContent = ''; build(s);
+    $('modal').classList.add('open');
+  }
+  function closeSheet() { $('modal').classList.remove('open'); modalRefresh = null; }
+  function sheetOpen() { return $('modal').classList.contains('open'); }
+  $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeSheet(); });
+
+  /* --- Kulujen laskenta --- */
+  // Senttitarkka jako: jakojäännöksen sentit kiertävät kuukauden mukaan (sama sääntö palvelimella)
+  function osuudet(k) {
+    var n = k.osalliset.length; if (!n) return [];
+    var c = Math.round(k.summa * 100), base = Math.floor(c / n), r = c - base * n;
+    var off = (parseInt(k.pvm.slice(5, 7), 10) - 1) % n;
+    return k.osalliset.map(function (nm, i) { return { kuka: nm, c: base + (((i - off) % n + n) % n < r ? 1 : 0) }; });
+  }
+  // Maksettu summa sentteinä. Maksurivi muistaa maksetun summan, joten jos erän summa muuttuu
+  // jälkikäteen, erotus jää maksamatta (tai näkyy liikaa maksettuna). Rivi ilman summaa = koko osuus.
+  function maksettuC(k, kuka, c) {
+    if (k.laji === 'hankinta' && k.maksaja === kuka) return c; // maksaja on jo maksanut osuutensa
+    var rows = D.maksut.filter(function (m) { return m.kuluId === k.id && m.kuka === kuka; });
+    if (rows.some(function (m) { return typeof m.summa !== 'number'; })) return c;
+    return rows.reduce(function (a, m) { return a + Math.round(m.summa * 100); }, 0);
+  }
+  // Osuus: c = koko osuus, paidC = maksettu, left = maksamatta, over = liikaa maksettu
+  function shares(kulut) {
+    var out = [];
+    kulut.forEach(function (k) {
+      osuudet(k).forEach(function (o) {
+        var p = maksettuC(k, o.kuka, o.c);
+        out.push({ k: k, kuka: o.kuka, c: o.c, paidC: p, left: Math.max(0, o.c - p), over: Math.max(0, p - o.c),
+                   paid: p >= o.c, partial: p > 0 && p < o.c, due: k.pvm <= today });
+      });
+    });
+    return out;
+  }
+  function saaja(k) { return k.laji === 'hankinta' ? k.maksaja : (CONFIG.saaja || 'lainatili'); }
+  function saajalle(k) { return k.laji === 'hankinta' ? '→ ' + k.maksaja + 'lle' : '→ ' + (CONFIG.saaja || 'lainatili') + 'lle'; }
+  function kulutVuodelta(y) {
+    return D.kulut.filter(function (k) { return +k.pvm.slice(0, 4) === y; })
+      .sort(function (a, b) { return a.pvm < b.pvm ? -1 : a.pvm > b.pvm ? 1 : 0; });
+  }
+
+  /* --- API --- */
+  function api(action, args) {
+    if (!API_URL) return Promise.reject(Object.assign(new Error('Rajapintaa ei ole vielä otettu käyttöön.'), { code: 'NOAPI' }));
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, TIMEOUT_MS) : null;
+    return fetch(API_URL, {
+      method: 'POST', credentials: 'omit', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: action, args: args || [], key: key }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { throw new Error('Palvelin vastasi oudosti – yritä hetken päästä uudelleen.'); });
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) { var err = new Error(res.error || 'Virhe – yritä uudelleen.'); err.code = res.code; throw err; }
+      return res;
+    }, function (err) {
+      clearTimeout(timer);
+      if (err && err.message && err.code !== undefined) throw err;
+      var e = new Error('Ei yhteyttä – tarkista netti ja yritä uudelleen.'); e.code = 'NET'; throw e;
+    });
+  }
+
+  function gotData(res) {
+    var first = !loaded;
+    D = res.data; CONFIG = res.config || CONFIG; loaded = true; noKey = false;
+    if (res.today) { today = res.today; store('poksi_today', today); }
+    store('poksi_data', JSON.stringify(D)); store('poksi_config', JSON.stringify(CONFIG));
+    setStatus('Päivitetty klo ' + hhmm());
+    render();
+    if (first && !me && !sheetOpen()) openName();
+  }
+
+  function handleError(err, quiet) {
+    if (err.code === 'KOODI') { noKey = true; setStatus(''); closeSheet(); render(); return; }
+    if (err.code === 'NET' && quiet) { setStatus('⚠ Ei yhteyttä – yritetään uudelleen…', true); return; }
+    toast(err.message, true);
+    if (err.code === 'NET') setStatus('⚠ Ei yhteyttä', true);
+  }
+
+  // Lukeminen. pollSeq mitätöi lukupyynnöt, jotka lähtivät ennen tuoreempaa kirjoitusta.
+  var pollSeq = 0, pending = 0, queue = Promise.resolve();
+  function refresh() {
+    if (pending) return;
+    var s = ++pollSeq;
+    if (!loaded) setStatus('Ladataan…');
+    api('getData', []).then(function (res) {
+      if (s === pollSeq && !pending) gotData(res);
+    }, function (err) { if (s === pollSeq) handleError(err, true); });
+  }
+
+  // Kirjoitus: muutos näkyy heti (optimistinen), pyynnöt menevät jonossa yksi kerrallaan,
+  // ja viimeisen vastauksen tiedot ovat totuus.
+  function write(action, args, optimistic, okMsg) {
+    pending++; pollSeq++;
+    if (optimistic) { optimistic(); render(); }
+    setStatus('Tallennetaan…');
+    queue = queue.then(function () { return api(action, args); }).then(function (res) {
+      pending--;
+      if (!pending) gotData(res);
+      if (okMsg) toast(okMsg);
+    }, function (err) {
+      pending--;
+      handleError(err, false);
+      if (!pending) refresh();
+    });
+  }
+
+  function markPaid(list, on) {
+    if (!list.length) return;
+    var kuka = list[0].kuka, ids = list.map(function (s) { return s.k.id; });
+    var opt = function () {
+      // "Maksoin" kirjaa puuttuvan osan (koko osuus tai summan muutoksen erotus)
+      if (on) list.forEach(function (s) {
+        if (s.left > 0) D.maksut.push({ id: 'tmp', kuluId: s.k.id, kuka: kuka, summa: s.left / 100, merkitsi: me });
+      });
+      else D.maksut = D.maksut.filter(function (m) { return !(ids.indexOf(m.kuluId) >= 0 && m.kuka === kuka); });
+    };
+    if (list.length === 1) write('setMaksettu', [ids[0], kuka, !!on, me], opt, on ? 'Merkitty maksetuksi ✓' : 'Merkintä peruttu');
+    else write('merkitseMaksetuiksi', [kuka, ids, me], opt, list.length + ' erää merkitty maksetuksi ✓');
+  }
+
+  /* --- Piirto --- */
+  function render() {
+    $('whoBtn').textContent = '';
+    if (me) { $('whoBtn').appendChild(dot(me)); $('whoBtn').appendChild(document.createTextNode(me)); }
+    else $('whoBtn').textContent = '👤 Kuka olet?';
+    $('tabVar').className = view === 'var' ? 'on' : '';
+    $('tabKul').className = view === 'kul' ? 'on' : '';
+    $('vVar').hidden = view !== 'var'; $('vKul').hidden = view !== 'kul';
+    $('fab').hidden = noKey || !loaded;
+    $('fab').textContent = view === 'var' ? '＋ Varaa' : '＋ Lisää kulu';
+    $('pickbar').hidden = !pick || view !== 'var';
+    if (pick) $('pickText').textContent = 'Alku ' + wd(pick) + ' ' + dm(pick) + ' – napauta loppupäivä';
+
+    var box = view === 'var' ? $('vVar') : $('vKul');
+    box.textContent = '';
+    if (noKey) {
+      box.appendChild(h('div', { class: 'nokey' }, [h('b', { text: '🔒 Linkki on vajaa' }),
+        'Avaa sivu ryhmään jaetusta linkistä. Linkin lopussa on #-merkki ja koodi.']));
+      return;
+    }
+    if (!loaded && !D.kulut.length && !D.varaukset.length) {
+      var w = h('div', { class: 'empty', text: 'Ladataan…' });
+      if ($('status').className.indexOf('warn') >= 0) {
+        w.textContent = 'Tietoja ei saatu ladattua. Tarkista nettiyhteys.';
+        w.appendChild(h('br')); w.appendChild(btn('btn ghost', '🔄 Yritä uudelleen', refresh));
+      }
+      box.appendChild(w);
+      return;
+    }
+    if (view === 'var') renderVar(box); else renderKul(box);
+    if (modalRefresh && sheetOpen()) { var s = $('sheet'); s.textContent = ''; modalRefresh(s); }
+  }
+
+  /* ===== Varaukset ===== */
+  function varausOn(day) { return D.varaukset.filter(function (v) { return v.alku <= day && day <= v.loppu; })[0]; }
+  function overlap(a, b) { return D.varaukset.filter(function (v) { return v.alku <= b && a <= v.loppu; })[0]; }
+
+  function renderVar(box) {
+    var card = h('div', { class: 'card' });
+    var isNow = calY === +today.slice(0, 4) && calM === +today.slice(5, 7) - 1;
+    card.appendChild(h('div', { class: 'calhead' }, [
+      btn('', '‹', function () { moveMonth(-1); }),
+      h('div', null, [h('b', { text: KK[calM] + ' ' + calY }),
+        isNow ? null : btn('todaybtn', 'Tänään', function () { calY = +today.slice(0, 4); calM = +today.slice(5, 7) - 1; render(); })]),
+      btn('', '›', function () { moveMonth(1); })
+    ]));
+    var grid = h('div', { class: 'grid' });
+    VKP.forEach(function (d) { grid.appendChild(h('div', { class: 'wd', text: d })); });
+    var off = (new Date(calY, calM, 1).getDay() + 6) % 7, dim = new Date(calY, calM + 1, 0).getDate();
+    for (var i = 0; i < off; i++) grid.appendChild(h('div', { class: 'blank' }));
+    for (var d = 1; d <= dim; d++) (function (day) {
+      var v = varausOn(day);
+      var cls = 'day' + (day < today ? ' past' : '') + (day === today ? ' today' : '') + (v ? ' res' : '') + (pick === day ? ' pick' : '');
+      grid.appendChild(h('button', { type: 'button', class: cls, style: v ? 'background:' + color(v.nimi) : null,
+        'aria-label': fiDate(day) + (v ? ', varattu: ' + v.nimi : ', vapaa'), onclick: function () { tapDay(day); } },
+        [h('span', { text: String(+day.slice(8)) }), v ? h('span', { class: 'ini', text: v.nimi.slice(0, 2) }) : null]));
+    })(isoDate(new Date(calY, calM, d)));
+    swipe(grid);
+    card.appendChild(grid);
+    card.appendChild(h('div', { class: 'legend' }, names().map(function (n) { return h('span', null, [dot(n), n]); })));
+    if (!pick) card.appendChild(h('div', { class: 'hint', text: 'Varaa napauttamalla ensin alku- ja sitten loppupäivää.' }));
+    box.appendChild(card);
+
+    var up = D.varaukset.filter(function (v) { return v.loppu >= today; }).sort(byAlku);
+    box.appendChild(h('h2', { text: 'Tulevat varaukset' }));
+    if (!up.length) box.appendChild(h('div', { class: 'empty', text: 'Ei tulevia varauksia.' }));
+    up.forEach(function (v) { box.appendChild(varausRow(v)); });
+
+    var past = D.varaukset.filter(function (v) { return v.loppu < today; }).sort(byAlku).reverse();
+    if (past.length) {
+      box.appendChild(btn('linkbtn', showPast ? '▾ Piilota menneet varaukset' : '▸ Näytä menneet varaukset (' + past.length + ')',
+        function () { showPast = !showPast; render(); }));
+      if (showPast) past.forEach(function (v) { box.appendChild(varausRow(v)); });
+    }
+  }
+  function byAlku(a, b) { return a.alku < b.alku ? -1 : a.alku > b.alku ? 1 : 0; }
+
+  function varausRow(v) {
+    var n = days(v.alku, v.loppu);
+    var now = v.alku <= today && today <= v.loppu;
+    return h('button', { type: 'button', class: 'vrow', onclick: function () { openVarausInfo(v); } }, [
+      h('span', { class: 'bar', style: 'background:' + color(v.nimi) }),
+      h('div', null, [
+        h('div', { class: 't', text: v.nimi + (now ? ' · nyt käytössä' : '') }),
+        h('div', { class: 's' }, [fiRange(v.alku, v.loppu) + ' · ' + n + (n === 1 ? ' päivä' : ' päivää'),
+          v.lisatiedot ? h('i', { text: ' · ' + v.lisatiedot }) : null])
+      ])
+    ]);
+  }
+
+  function moveMonth(n) { calM += n; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } render(); }
+  function swipe(el) {
+    var x0 = null, y0 = null;
+    el.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) moveMonth(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+
+  function tapDay(day) {
+    var v = varausOn(day);
+    if (!pick) {
+      if (v) { openVarausInfo(v); return; }
+      if (day < today) { toast('Mennyttä päivää ei voi varata'); return; }
+      pick = day; render(); return;
+    }
+    if (day === pick) { var a0 = pick; pick = null; render(); openVarausForm(a0, a0); return; }
+    if (v) { toast('Päivä on jo varattu (' + v.nimi + ')', true); return; }
+    var a = pick < day ? pick : day, b = pick < day ? day : pick;
+    if (a < today) { toast('Mennyttä päivää ei voi varata'); return; }
+    var o = overlap(a, b);
+    if (o) { toast('Väliin osuu varaus: ' + o.nimi + ' ' + dm(o.alku) + '–' + dm(o.loppu), true); return; }
+    pick = null; render(); openVarausForm(a, b);
+  }
+  $('pickCancel').onclick = function () { pick = null; render(); };
+
+  function openVarausForm(a, b) {
+    withName(function () {
+      var f = { nimi: me };
+      openSheet(function (s) {
+        var alku = h('input', { type: 'date', id: 'vAlku', value: a || '' });
+        var loppu = h('input', { type: 'date', id: 'vLoppu', value: b || '' });
+        var lisa = h('input', { type: 'text', maxlength: '120', placeholder: 'Esim. Juhannus, mökkireissu', enterkeyhint: 'done' });
+        var info = h('div', { class: 'note' });
+        var chips = h('div', { class: 'chips' });
+        function drawChips() {
+          chips.textContent = '';
+          names().forEach(function (n) {
+            chips.appendChild(h('button', { type: 'button', class: n === f.nimi ? 'on' : '', onclick: function () { f.nimi = n; drawChips(); } }, [dot(n), n]));
+          });
+        }
+        function check() {
+          var x = alku.value, y = loppu.value;
+          if (x && y && y < x) { loppu.value = y = x; }
+          if (!x || !y) { info.className = 'note'; info.textContent = 'Valitse alku- ja loppupäivä.'; return false; }
+          var o = overlap(x, y);
+          if (o) { info.className = 'note err'; info.textContent = 'Päällekkäin: ' + o.nimi + ' ' + fiRange(o.alku, o.loppu); return false; }
+          var n = days(x, y);
+          info.className = 'note'; info.textContent = fiRange(x, y) + ' · ' + n + (n === 1 ? ' päivä' : ' päivää');
+          return true;
+        }
+        alku.onchange = function () { if (!loppu.value || loppu.value < alku.value) loppu.value = alku.value; check(); };
+        loppu.onchange = check;
+        drawChips();
+        s.appendChild(h('h3', { text: '📅 Uusi varaus' }));
+        s.appendChild(h('label', { text: 'Kenelle?' })); s.appendChild(chips);
+        s.appendChild(h('div', { class: 'two' }, [
+          h('div', null, [h('label', { for: 'vAlku', text: 'Alku' }), alku]),
+          h('div', null, [h('label', { for: 'vLoppu', text: 'Loppu' }), loppu])]));
+        s.appendChild(info);
+        s.appendChild(h('label', { text: 'Lisätietoja (vapaaehtoinen)' })); s.appendChild(lisa);
+        s.appendChild(h('div', { class: 'row' }, [
+          btn('btn ghost', 'Peruuta', closeSheet),
+          btn('btn primary', 'Varaa', function () {
+            if (!check()) return;
+            var v = { id: 'tmp-' + Date.now(), nimi: f.nimi, alku: alku.value, loppu: loppu.value, lisatiedot: lisa.value.trim(), varasi: me };
+            closeSheet();
+            write('addVaraus', [v.nimi, v.alku, v.loppu, v.lisatiedot, me], function () { D.varaukset.push(v); }, 'Varattu ✓');
+          })]));
+        check();
+      });
+    });
+  }
+
+  function openVarausInfo(v) {
+    openSheet(function (s) {
+      var n = days(v.alku, v.loppu);
+      s.appendChild(h('h3', null, [dot(v.nimi), ' ' + v.nimi]));
+      s.appendChild(h('div', { class: 'sub', text: fiRange(v.alku, v.loppu) + ' · ' + n + (n === 1 ? ' päivä' : ' päivää') }));
+      if (v.lisatiedot) s.appendChild(h('div', { class: 'note', text: v.lisatiedot }));
+      if (v.varasi && v.varasi !== v.nimi) s.appendChild(h('div', { class: 'sub small', text: 'Varasi ' + v.varasi }));
+      s.appendChild(h('div', { class: 'row' }, [
+        btn('btn danger', '🗑 Poista varaus', function () {
+          var msg = isMe(v.nimi) ? 'Poistetaanko varauksesi ' + fiRange(v.alku, v.loppu) + '?' :
+            'Tämä on ' + gen(v.nimi) + ' varaus. Poistetaanko se silti?';
+          if (!confirm(msg)) return;
+          closeSheet();
+          write('deleteVaraus', [v.id], function () { D.varaukset = D.varaukset.filter(function (x) { return x.id !== v.id; }); }, 'Varaus poistettu');
+        }),
+        btn('btn ghost', 'Sulje', closeSheet)]));
+    });
+  }
+
+  /* ===== Kulut ===== */
+  function renderKul(box) {
+    var thisYear = +today.slice(0, 4);
+    var years = uniq(D.kulut.map(function (k) { return +k.pvm.slice(0, 4); }).concat([thisYear])).sort();
+    if (years.indexOf(year) < 0) year = thisYear;
+    box.appendChild(h('div', { class: 'years' }, years.map(function (y) {
+      return btn(y === year ? 'on' : '', String(y), function () { year = y; render(); });
+    })));
+
+    var kul = kulutVuodelta(year), sh = shares(kul);
+
+    // Edellisiltä vuosilta jääneet – uusi vuosi alkaa puhtaalta, mutta näistä muistutetaan
+    if (year === thisYear) {
+      var old = shares(D.kulut.filter(function (k) { return +k.pvm.slice(0, 4) < year; })).filter(function (s) { return !s.paid; });
+      if (old.length) {
+        var wb = h('div', { class: 'card warnbox' }, [h('h3', { text: 'Edellisiltä vuosilta maksamatta' })]);
+        uniq(old.map(function (s) { return +s.k.pvm.slice(0, 4); })).sort().forEach(function (y) {
+          var ys = old.filter(function (s) { return +s.k.pvm.slice(0, 4) === y; });
+          var who = uniq(ys.map(function (s) { return s.kuka; })).map(function (n) {
+            return n + ' ' + eur(sum(ys.filter(function (s) { return s.kuka === n; })));
+          }).join(', ');
+          wb.appendChild(h('div', { class: 'srow' }, [h('div', { class: 'info' }, [h('div', { class: 't', text: y + ': ' + who })]),
+            btn('btn ghost', 'Avaa ' + y, function () { year = y; render(); window.scrollTo(0, 0); })]));
+        });
+        box.appendChild(wb);
+      }
+    }
+
+    if (!kul.length) {
+      box.appendChild(h('div', { class: 'card empty', text: 'Vuodelle ' + year + ' ei ole vielä kuluja.' }));
+      return;
+    }
+
+    if (me && names().indexOf(me) >= 0) box.appendChild(myCard(sh));
+    var lainat = kul.filter(function (k) { return k.laji === 'laina'; });
+    if (lainat.length) box.appendChild(lainaCard(lainat, sh));
+    box.appendChild(allCard(sh));
+    var muut = kul.filter(function (k) { return k.laji !== 'laina'; }).reverse();
+    if (muut.length) box.appendChild(otherCard(muut, sh));
+    box.appendChild(summaryCard(kul, sh));
+  }
+
+  function shareRow(s, label) {
+    return h('div', { class: 'srow' }, [
+      h('div', { class: 'info' }, [
+        h('div', { class: 't', text: LAJIT[s.k.laji].ikoni + ' ' + s.k.kuvaus }),
+        h('div', { class: 's', text: dm(s.k.pvm) + ' · ' + saajalle(s.k) }),
+        s.partial ? h('div', { class: 's red', text: partialText(s) }) : null]),
+      h('div', { class: 'amt', text: eur(s.left) }),
+      btn('btn pay', label || 'Maksoin', function () { markPaid([s], true); })
+    ]);
+  }
+  function partialText(s) { return 'summa muuttui: maksettu ' + eur(s.paidC) + ', puuttuu ' + eur(s.left); }
+
+  function myCard(sh) {
+    var mine = sh.filter(function (s) { return s.kuka === me && !s.paid; });
+    var due = mine.filter(function (s) { return s.due; }), fut = mine.filter(function (s) { return !s.due; });
+    var card = h('div', { class: 'card' }, [h('h3', null, ['Sinun tilanteesi', h('small', { text: String(year) })])]);
+    if (due.length) {
+      card.appendChild(h('div', { class: 'big bad', text: eur(sum(due)) }));
+      card.appendChild(h('div', { class: 'muted small', text: 'maksamatta, ' + due.length + (due.length === 1 ? ' erä' : ' erää') }));
+      due.forEach(function (s) { card.appendChild(shareRow(s)); });
+      if (due.length > 1) card.appendChild(btn('btn pay wide', 'Maksoin kaikki (' + eur(sum(due)) + ')', function () {
+        if (confirm('Merkitäänkö ' + due.length + ' erää (' + eur(sum(due)) + ') maksetuksi?')) markPaid(due, true);
+      }));
+    } else {
+      card.appendChild(h('div', { class: 'big ok', text: '✓ Kaikki erääntyneet maksettu' }));
+    }
+    if (CONFIG.tili && mine.some(function (s) { return s.k.laji !== 'hankinta'; })) {
+      card.appendChild(h('div', { class: 'tili' }, [
+        h('div', null, [h('div', { class: 'muted small', text: 'Lainatili' }), h('b', { text: CONFIG.tili })]),
+        btn('btn ghost', 'Kopioi', function () { copy(CONFIG.tili.replace(/\s/g, ''), 'Tilinumero kopioitu'); })]));
+    }
+    if (fut.length) {
+      var det = h('details', null, [h('summary', { text: 'Tulossa vielä ' + fut.length + (fut.length === 1 ? ' erä' : ' erää') + ' · ' + eur(sum(fut)) + ' – maksa etukäteen' })]);
+      fut.forEach(function (s) { det.appendChild(shareRow(s, 'Maksoin')); });
+      card.appendChild(det);
+    }
+    // Erän summa laski maksun jälkeen → liikaa maksettu (näytetään tiedoksi, ei hyvitetä automaattisesti)
+    var over = sh.filter(function (s) { return s.kuka === me && s.over > 0; });
+    if (over.length) card.appendChild(h('div', { class: 'note' }, ['Olet maksanut ' +
+      eur(over.reduce(function (a, s) { return a + s.over; }, 0)) + ' liikaa, koska erän summa pieneni maksun jälkeen (' +
+      over.map(function (s) { return s.k.kuvaus; }).join(', ') + ').']));
+    // Hankinnat, jotka minä maksoin ja muut ovat vielä velkaa
+    var owed = sh.filter(function (s) { return s.k.laji === 'hankinta' && s.k.maksaja === me && s.kuka !== me && !s.paid; });
+    if (owed.length) {
+      card.appendChild(h('h3', { style: 'margin-top:14px', text: 'Sinulle maksamatta · ' + eur(sum(owed)) }));
+      owed.forEach(function (s) {
+        card.appendChild(h('div', { class: 'srow' }, [
+          dot(s.kuka),
+          h('div', { class: 'info' }, [h('div', { class: 't', text: s.kuka }), h('div', { class: 's', text: s.k.kuvaus + ' · ' + dm(s.k.pvm) })]),
+          h('div', { class: 'amt', text: eur(s.left) }),
+          btn('btn ghost', 'Sain', function () {
+            if (confirm('Merkitäänkö ' + gen(s.kuka) + ' osuus (' + eur(s.left) + ') maksetuksi?')) markPaid([s], true);
+          })]));
+      });
+    }
+    return card;
+  }
+
+  function lainaCard(lainat, sh) {
+    var last = lainat[lainat.length - 1];
+    var per = osuudet(last)[0];
+    var card = h('div', { class: 'card' }, [h('h3', null, ['🏦 Laina ' + year,
+      h('small', { text: eur(Math.round(last.summa * 100)) + ' / kk' + (per ? ' · ' + eur(per.c) + ' / hlö' : '') })])]);
+    var m = h('div', { class: 'matrix' }, [h('div')]);
+    for (var i = 1; i <= 12; i++) m.appendChild(h('div', { class: 'mh', text: String(i) }));
+    names().forEach(function (n) {
+      m.appendChild(h('div', { class: 'nm', style: 'color:' + color(n), text: n }));
+      for (var mm = 1; mm <= 12; mm++) (function (k) {
+        if (!k) { m.appendChild(h('div', { class: 'cell none' })); return; }
+        var s = sh.filter(function (x) { return x.k === k && x.kuka === n; })[0];
+        var st = !s ? 'none' : s.paid ? 'paid' : s.due ? 'open' : s.partial ? 'part' : 'fut';
+        m.appendChild(h('button', { type: 'button', class: 'cell ' + st, text: st === 'paid' ? '✓' : st === 'fut' || st === 'none' ? '' : '!',
+          'aria-label': n + ' ' + KK[mm - 1] + ': ' + (st === 'paid' ? 'maksettu' : s.partial ? 'osittain maksettu' :
+            st === 'open' ? 'maksamatta' : 'tulossa'),
+          onclick: function () { openKuluInfo(k.id); } }));
+      })(lainat.filter(function (k) { return +k.pvm.slice(5, 7) === mm; })[0]);
+    });
+    card.appendChild(m);
+    card.appendChild(h('div', { class: 'mlegend' }, [
+      h('span', null, [h('i', { style: 'background:var(--ok-bg)' }), 'maksettu']),
+      h('span', null, [h('i', { style: 'background:var(--bad)' }), 'maksamatta']),
+      h('span', null, [h('i', { style: 'background:#eef2f1' }), 'tulossa'])]));
+    return card;
+  }
+
+  function allCard(sh) {
+    var card = h('div', { class: 'card' }, [h('h3', { text: 'Kaikkien tilanne' })]);
+    names().forEach(function (n) {
+      var open = sh.filter(function (s) { return s.kuka === n && !s.paid; });
+      var due = open.filter(function (s) { return s.due; }), fut = open.filter(function (s) { return !s.due; });
+      card.appendChild(h('div', { class: 'prow' }, [dot(n), h('div', { class: 'n', text: n }),
+        h('div', { class: 'v' }, [
+          due.length ? h('div', { class: 'red', text: eur(sum(due)) + ' maksamatta' }) : h('div', { class: 'green', text: '✓ ajan tasalla' }),
+          fut.length ? h('div', { class: 's', text: 'tulossa ' + eur(sum(fut)) }) : null])]));
+    });
+    return card;
+  }
+
+  function otherCard(muut, sh) {
+    var card = h('div', { class: 'card' }, [h('h3', { text: 'Vakuutukset ja hankinnat' })]);
+    muut.forEach(function (k) {
+      var ks = sh.filter(function (s) { return s.k === k; });
+      card.appendChild(h('button', { type: 'button', class: 'krow', onclick: function () { openKuluInfo(k.id); } }, [
+        h('div', { class: 'ic', text: LAJIT[k.laji].ikoni }),
+        h('div', { class: 'info' }, [
+          h('div', { class: 't', text: k.kuvaus }),
+          h('div', { class: 's', text: fiDate(k.pvm) + (k.laji === 'hankinta' ? ' · maksoi ' + k.maksaja : '') }),
+          h('div', { class: 'chipdots' }, ks.map(function (s) {
+            return h('span', { class: s.paid ? 'paid' : s.due ? 'open' : 'fut', text: s.kuka.slice(0, 2) });
+          }))]),
+        h('div', { class: 'amt', text: eur(Math.round(k.summa * 100)) })]));
+    });
+    return card;
+  }
+
+  function summaryCard(kul, sh) {
+    var t = h('table', { class: 'sumtable' });
+    var total = 0;
+    Object.keys(LAJIT).forEach(function (l) {
+      var c = kul.filter(function (k) { return k.laji === l; }).reduce(function (a, k) { return a + Math.round(k.summa * 100); }, 0);
+      if (!c) return;
+      total += c;
+      t.appendChild(h('tr', null, [h('td', { text: LAJIT[l].ikoni + ' ' + LAJIT[l].nimi }), h('td', { text: eur(c) })]));
+    });
+    t.appendChild(h('tr', { class: 'tot' }, [h('td', { text: 'Yhteensä' }), h('td', { text: eur(total) })]));
+    var pp = h('table', { class: 'sumtable' });
+    names().forEach(function (n) {
+      pp.appendChild(h('tr', null, [h('td', null, [dot(n), ' ' + n]), h('td', { text: eur(sumAll(sh.filter(function (s) { return s.kuka === n; }))) })]));
+    });
+    return h('div', { class: 'card' }, [h('h3', null, ['Vuoden ' + year + ' kulut', h('small', { text: 'koko vuosi' })]), t,
+      h('h3', { style: 'margin-top:14px', text: 'Osuus per henkilö' }), pp]);
+  }
+
+  function copy(text, msg) {
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast(msg); }, function () { prompt('Kopioi:', text); });
+    else prompt('Kopioi:', text);
+  }
+
+  /* --- Kulun tiedot --- */
+  function openKuluInfo(id) {
+    var editing = false;
+    openSheet(function build(s) {
+      var k = D.kulut.filter(function (x) { return x.id === id; })[0];
+      if (!k) { closeSheet(); return; }
+      s.appendChild(h('h3', { text: LAJIT[k.laji].ikoni + ' ' + k.kuvaus }));
+      s.appendChild(h('div', { class: 'sub', text: LAJIT[k.laji].nimi + ' · ' + fiDate(k.pvm) + ' · ' + eur(Math.round(k.summa * 100)) }));
+      s.appendChild(h('div', { class: 'sub small', text: k.laji === 'hankinta' ? 'Maksoi ' + k.maksaja + ' – muut maksavat osuutensa hänelle.' :
+        'Osuudet maksetaan ' + (CONFIG.saaja || 'lainatili') + 'lle' + (CONFIG.tili ? ' (' + CONFIG.tili + ')' : '') + '.' }));
+      var list = h('div', { class: 'card', style: 'box-shadow:none;padding:4px 0;margin:8px 0 0' });
+      shares([k]).forEach(function (sh) {
+        var self = k.laji === 'hankinta' && k.maksaja === sh.kuka;
+        var status = self ? 'maksoi koko summan' :
+          sh.paid ? '✓ maksettu' + (sh.over ? ' (' + eur(sh.over) + ' liikaa)' : '') :
+          sh.partial ? 'maksettu ' + eur(sh.paidC) + ', puuttuu ' + eur(sh.left) :
+          sh.due ? 'maksamatta' : 'tulossa';
+        list.appendChild(h('div', { class: 'srow' }, [dot(sh.kuka),
+          h('div', { class: 'info' }, [h('div', { class: 't', text: sh.kuka }),
+            h('div', { class: 's ' + (sh.paid ? 'green' : sh.due || sh.partial ? 'red' : ''), text: status })]),
+          h('div', { class: 'amt', text: eur(sh.c) }),
+          self ? null : sh.paid ?
+            btn('btn ghost', 'Peru', function () {
+              if (!isMe(sh.kuka) && !confirm('Perutaanko ' + gen(sh.kuka) + ' maksumerkintä?')) return;
+              markPaid([sh], false);
+            }) :
+            btn('btn pay', isMe(sh.kuka) ? 'Maksoin' : 'Maksettu', function () {
+              if (!isMe(sh.kuka) && !confirm('Merkitäänkö ' + gen(sh.kuka) + ' osuus (' + eur(sh.left) + ') maksetuksi?')) return;
+              markPaid([sh], true);
+            })]));
+      });
+      s.appendChild(list);
+
+      if (editing) {
+        var kuv = h('input', { type: 'text', maxlength: '80', value: k.kuvaus });
+        var sm = h('input', { type: 'text', inputmode: 'decimal', value: String(k.summa).replace('.', ',') });
+        var fut = h('input', { type: 'checkbox' });
+        s.appendChild(h('label', { text: 'Kuvaus' })); s.appendChild(kuv);
+        s.appendChild(h('label', { text: 'Summa (€)' })); s.appendChild(sm);
+        if (k.laji !== 'hankinta') s.appendChild(h('label', { class: 'check', style: 'margin-top:12px' }, [fut,
+          'Muuta summa myös vuoden myöhempiin ' + LAJIT[k.laji].nimi.toLowerCase() + '-eriin']));
+        s.appendChild(h('div', { class: 'row' }, [
+          btn('btn ghost', 'Peruuta', function () { editing = false; s.textContent = ''; build(s); }),
+          btn('btn primary', 'Tallenna', function () {
+            var v = parseEur(sm.value), d = kuv.value.trim(), also = fut.checked;
+            if (!d || !v) { toast('Kuvaus tai summa puuttuu', true); return; }
+            editing = false;
+            write('editKulu', [k.id, d, v, also], function () {
+              D.kulut.forEach(function (x) {
+                if (x === k) { x.kuvaus = d; x.summa = v; }
+                else if (also && x.laji === k.laji && x.pvm.slice(0, 4) === k.pvm.slice(0, 4) && x.pvm > k.pvm) x.summa = v;
+              });
+            }, 'Tallennettu');
+          })]));
+      } else {
+        s.appendChild(h('div', { class: 'row' }, [
+          btn('btn ghost', '✏️ Muokkaa', function () { editing = true; s.textContent = ''; build(s); }),
+          btn('btn danger', '🗑 Poista', function () {
+            if (!confirm('Poistetaanko "' + k.kuvaus + '" (' + fiDate(k.pvm) + ') ja sen maksumerkinnät?')) return;
+            closeSheet();
+            write('deleteKulu', [k.id], function () {
+              D.kulut = D.kulut.filter(function (x) { return x.id !== k.id; });
+              D.maksut = D.maksut.filter(function (m) { return m.kuluId !== k.id; });
+            }, 'Poistettu');
+          })]));
+        s.appendChild(btn('btn ghost wide', 'Sulje', closeSheet));
+      }
+    }, true);
+  }
+
+  /* --- Kulun lisäys --- */
+  function openKuluForm() {
+    withName(function () {
+      var f = { laji: 'vakuutus', maksaja: me, osalliset: names().slice() };
+      openSheet(function (s) {
+        var lajiChips = h('div', { class: 'chips' });
+        var kuv = h('input', { type: 'text', maxlength: '80', enterkeyhint: 'next' });
+        var sm = h('input', { type: 'text', inputmode: 'decimal', placeholder: '0,00', enterkeyhint: 'done' });
+        var pv = h('input', { type: 'date', value: today });
+        var payBox = h('div'), payChips = h('div', { class: 'chips' });
+        var osChips = h('div', { class: 'chips' });
+        var rep = h('input', { type: 'checkbox' });
+        var repBox = h('label', { class: 'check', style: 'margin-top:14px' }, [rep, 'Sama summa joka kuukausi vuoden loppuun']);
+        var prev = h('div', { class: 'note' });
+        payBox.appendChild(h('label', { text: 'Kuka maksoi?' })); payBox.appendChild(payChips);
+
+        function draw() {
+          lajiChips.textContent = '';
+          Object.keys(LAJIT).forEach(function (l) {
+            lajiChips.appendChild(btn(l === f.laji ? 'on' : '', LAJIT[l].ikoni + ' ' + LAJIT[l].nimi, function () { f.laji = l; draw(); }));
+          });
+          kuv.placeholder = { laina: 'Esim. Laina tammikuu', vakuutus: 'Esim. Vakuutus', hankinta: 'Esim. Kaasupullo', muu: 'Esim. Katsastus' }[f.laji];
+          payBox.hidden = f.laji !== 'hankinta';
+          repBox.hidden = f.laji === 'hankinta';
+          payChips.textContent = '';
+          names().forEach(function (n) {
+            payChips.appendChild(h('button', { type: 'button', class: n === f.maksaja ? 'on' : '', onclick: function () { f.maksaja = n; draw(); } }, [dot(n), n]));
+          });
+          osChips.textContent = '';
+          names().forEach(function (n) {
+            var on = f.osalliset.indexOf(n) >= 0;
+            osChips.appendChild(h('button', { type: 'button', class: on ? 'on' : '', onclick: function () {
+              f.osalliset = on ? f.osalliset.filter(function (x) { return x !== n; }) : names().filter(function (x) { return x === n || f.osalliset.indexOf(x) >= 0; });
+              draw();
+            } }, [dot(n), n]));
+          });
+          preview();
+        }
+        function preview() {
+          var v = parseEur(sm.value), n = f.osalliset.length;
+          if (!n) { prev.className = 'note err'; prev.textContent = 'Valitse ketkä maksavat.'; return; }
+          if (!v) { prev.className = 'note'; prev.textContent = 'Jaetaan ' + n + ' hengen kesken.'; return; }
+          var o = osuudet({ summa: v, osalliset: f.osalliset, pvm: pv.value || today });
+          var min = Math.min.apply(null, o.map(function (x) { return x.c; })), max = Math.max.apply(null, o.map(function (x) { return x.c; }));
+          prev.className = 'note';
+          prev.textContent = 'Osuus ' + (min === max ? eur(min) : eur(min) + '–' + eur(max)) + ' / hlö (' + n + ' hlöä)' +
+            (f.laji === 'hankinta' ? ' – muut maksavat ' + f.maksaja + 'lle' : '') +
+            (rep.checked && f.laji !== 'hankinta' && pv.value ? ' · ' + (13 - +pv.value.slice(5, 7)) + ' kuukautta' : '');
+        }
+        sm.oninput = preview; pv.onchange = preview; rep.onchange = preview;
+        kuv.onkeydown = function (e) { if (e.key === 'Enter') sm.focus(); };
+
+        s.appendChild(h('h3', { text: '💶 Uusi kulu' }));
+        s.appendChild(h('label', { text: 'Mikä kulu?' })); s.appendChild(lajiChips);
+        s.appendChild(h('label', { text: 'Kuvaus' })); s.appendChild(kuv);
+        s.appendChild(h('div', { class: 'two' }, [
+          h('div', null, [h('label', { text: 'Summa (€)' }), sm]),
+          h('div', null, [h('label', { text: 'Päivä' }), pv])]));
+        s.appendChild(payBox);
+        s.appendChild(h('label', { text: 'Ketkä maksavat?' })); s.appendChild(osChips);
+        s.appendChild(repBox);
+        s.appendChild(prev);
+        s.appendChild(h('div', { class: 'row' }, [
+          btn('btn ghost', 'Peruuta', closeSheet),
+          btn('btn primary', 'Lisää', function () {
+            var v = parseEur(sm.value), d = kuv.value.trim() || kuv.placeholder.replace(/^Esim\. /, '');
+            if (!v) { toast('Kirjoita summa', true); sm.focus(); return; }
+            if (!pv.value) { toast('Valitse päivä', true); return; }
+            if (!f.osalliset.length) { toast('Valitse ketkä maksavat', true); return; }
+            closeSheet();
+            year = +pv.value.slice(0, 4);
+            write('addKulu', [f.laji, pv.value, d, v, f.laji === 'hankinta' ? f.maksaja : '', f.osalliset,
+              rep.checked && f.laji !== 'hankinta', me], null, 'Kulu lisätty ✓');
+          })]));
+        draw();
+        setTimeout(function () { kuv.focus(); }, 50);
+      });
+    });
+  }
+
+  /* --- Nimi --- */
+  var afterName = null;
+  function withName(fn) { if (me) fn(); else { afterName = fn; openName(); } }
+  function openName() {
+    openSheet(function (s) {
+      s.appendChild(h('h3', { text: 'Kuka olet?' }));
+      s.appendChild(h('div', { class: 'sub', text: 'Nimi muistetaan tällä puhelimella.' }));
+      var chips = h('div', { class: 'chips big', style: 'margin-top:12px' });
+      names().forEach(function (n) {
+        chips.appendChild(h('button', { type: 'button', class: isMe(n) ? 'on' : '', onclick: function () {
+          me = n; store('poksi_nimi', me); closeSheet(); render();
+          if (afterName) { var f = afterName; afterName = null; f(); }
+        } }, [dot(n), n]));
+      });
+      s.appendChild(chips);
+      s.appendChild(h('div', { class: 'row' }, [btn('btn ghost', 'Myöhemmin', function () { afterName = null; closeSheet(); })]));
+    });
+  }
+  $('whoBtn').onclick = function () { if (names().length) openName(); };
+
+  /* --- Välilehdet ja nappi --- */
+  function setView(v) { view = v; store('poksi_nakyma', v); pick = null; render(); window.scrollTo(0, 0); }
+  $('tabVar').onclick = function () { setView('var'); };
+  $('tabKul').onclick = function () { setView('kul'); };
+  $('fab').onclick = function () {
+    if (view === 'var') { var a = pick || today; pick = null; render(); openVarausForm(a, a); }
+    else openKuluForm();
+  };
+
+  /* --- Käynnistys --- */
+  render();          // edellisen käynnin tiedot heti näkyviin, tuoreet päälle kun tulevat
+  refresh();
+  setInterval(function () { if (!pending && !document.hidden && !sheetOpen()) refresh(); }, POLL_MS);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+  window.addEventListener('online', refresh);
+  // Koodi voi tulla osoitteeseen myös sivun ollessa auki (linkki avattu samaan välilehteen)
+  window.addEventListener('hashchange', function () {
+    var k = decodeURIComponent(location.hash.replace(/^#/, '')).trim();
+    if (k && k !== key) { key = k; store('poksi_koodi', key); noKey = false; loaded = false; render(); refresh(); }
+  });
+})();
+</script>
+</body>
+</html>
